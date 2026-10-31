@@ -1,11 +1,15 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const dataDirectory = join(process.cwd(), "data");
-mkdirSync(dataDirectory, { recursive: true });
+const databasePath = process.env.VERCEL
+  ? join(tmpdir(), "bingo.sqlite")
+  : join(process.cwd(), "data", "bingo.sqlite");
 
-const db = new Database(join(dataDirectory, "bingo.sqlite"));
+if (!process.env.VERCEL) mkdirSync(join(process.cwd(), "data"), { recursive: true });
+
+const db = new Database(databasePath);
 db.pragma("journal_mode = WAL");
 db.exec(`
   CREATE TABLE IF NOT EXISTS draws (

@@ -2,6 +2,11 @@
 
 A simple 75-ball bingo caller built with Next.js and SQLite. Draws are saved automatically, and each number is called at most once per game.
 
+## Sample online app
+
+Link: https://bingorollingdraw.vercel.app/
+
+
 ## Requirements
 
 - Node.js 20.9 or later
@@ -24,7 +29,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - The board shows called numbers and the order they were drawn.
 - Select **New game** to clear the current game.
 
-Game data is stored in `data/bingo.sqlite`, created automatically on first run. Keep this file to preserve game history across restarts.
+Locally, game data is stored in `data/bingo.sqlite`, created automatically on first run. On Vercel, the test deployment stores it in `/tmp` because the app filesystem is read-only. Vercel may discard temporary data or run multiple isolated instances, so games there are not durable or shared. Use a hosted database such as Turso for persistent games.
 
 ## Commands
 
