@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bingoLetter } from "@/lib/bingo";
+import { parsePattern } from "@/lib/pattern";
 
 const ROLL_DURATION = 5000;
+const PATTERN_STORAGE_KEY = "bingo-draw-pattern";
+const FREE_SPACE = 12;
 
 type GameState = {
   draws: number[];
@@ -31,9 +34,17 @@ export default function Home() {
   const [preview, setPreview] = useState<number | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [error, setError] = useState("");
+  const [pattern, setPattern] = useState<boolean[]>(Array.from({ length: 25 }, () => false));
+  const [patternReady, setPatternReady] = useState(false);
   const audioContext = useRef<AudioContext | null>(null);
 
   useEffect(() => {
+    try {
+      setPattern(parsePattern(localStorage.getItem(PATTERN_STORAGE_KEY)));
+    } catch {
+      setError("Could not load the saved pattern from this browser.");
+    }
+    setPatternReady(true);
     fetch("/api/draw")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load the saved game.");
@@ -42,6 +53,29 @@ export default function Home() {
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Something went wrong."))
       .finally(() => setLoading(false));
   }, []);
+
+  function togglePatternCell(index: number) {
+    if (index === FREE_SPACE) return;
+    const next = pattern.map((selected, cell) => cell === index ? !selected : selected);
+    setPattern(next);
+    try {
+      localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify(next));
+      setError("");
+    } catch {
+      setError("Could not save your pattern in this browser.");
+    }
+  }
+
+  function clearPattern() {
+    const blank = Array.from({ length: 25 }, () => false);
+    setPattern(blank);
+    try {
+      localStorage.removeItem(PATTERN_STORAGE_KEY);
+      setError("");
+    } catch {
+      setError("Could not clear the saved pattern in this browser.");
+    }
+  }
 
   async function draw() {
     setBusy(true);
@@ -187,6 +221,43 @@ export default function Home() {
           {error && <p className="error" role="alert">{error}</p>}
         </div>
 
+        <section className="pattern-card" aria-labelledby="pattern-title">
+          <div className="pattern-heading">
+            <div>
+              <p className="eyebrow">PLAYER GUIDE</p>
+              <h2 id="pattern-title">Winning pattern</h2>
+            </div>
+            <button className="pattern-clear" onClick={clearPattern} disabled={!patternReady}>
+              Clear
+            </button>
+          </div>
+          <p className="pattern-help">Select the spaces players need to cover. The center is always free.</p>
+          <div className="pattern-grid" role="group" aria-label="Edit winning pattern">
+            {["B", "I", "N", "G", "O"].map((letter) => (
+              <span className="pattern-column" key={letter}>{letter}</span>
+            ))}
+            {pattern.map((selected, index) => {
+              const isFree = index === FREE_SPACE;
+              return (
+                <button
+                  className={`pattern-cell${selected ? " selected" : ""}${isFree ? " free" : ""}`}
+                  key={index}
+                  type="button"
+                  aria-label={isFree
+                    ? "Center space, free"
+                    : `${["B", "I", "N", "G", "O"][index % 5]} column, row ${Math.floor(index / 5) + 1}, ${selected ? "in" : "not in"} winning pattern`}
+                  aria-pressed={isFree || selected}
+                  disabled={isFree || !patternReady}
+                  onClick={() => togglePatternCell(index)}
+                >
+                  {isFree ? "FREE" : selected ? "✓" : ""}
+                </button>
+              );
+            })}
+          </div>
+          <p className="pattern-caption">Players win by matching the highlighted spaces on their card.</p>
+        </section>
+
         <section className="board" aria-label="Bingo number board">
           <div className="section-heading">
             <div>
@@ -203,6 +274,7 @@ export default function Home() {
                 aria-label={`${bingoLetter(number)} ${number}${called.has(number) ? ", called" : ""}`}
               >
                 <span>{bingoLetter(number)}</span>{number}
+                {called.has(number) && <span className="called-check" aria-hidden="true">✓</span>}
               </div>
             ))}
           </div>

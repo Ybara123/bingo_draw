@@ -20,6 +20,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - Select **Draw a number** to start a five-second rolling animation and call the next number.
 - Use **Sound on/off** to control the browser-generated sound effects.
+- Create a custom winning pattern by selecting spaces on the 5×5 player guide. The center is always free; the pattern is saved in this browser.
 - The board shows called numbers and the order they were drawn.
 - Select **New game** to clear the current game.
 

@@ -133,6 +133,30 @@ h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); }
 .sound-button:disabled { cursor: not-allowed; opacity: 0.6; }
 .error { margin: 14px 0 0; color: #c23e49; font-size: 13px; }
 
+.pattern-card {
+  max-width: 520px;
+  margin: 0 auto 50px;
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.pattern-heading { display: flex; align-items: flex-end; justify-content: space-between; }
+.pattern-heading .eyebrow { margin-bottom: 5px; }
+.pattern-heading h2 { font-size: 19px; }
+.pattern-clear { padding: 6px 10px; color: #687485; background: #fff; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; font-size: 12px; }
+.pattern-clear:hover:not(:disabled) { color: var(--blue); background: #f7f8fb; }
+.pattern-clear:disabled { cursor: not-allowed; opacity: 0.5; }
+.pattern-help, .pattern-caption { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.pattern-help { margin: 10px 0 16px; }
+.pattern-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; max-width: 340px; margin: 0 auto; }
+.pattern-column { padding-bottom: 2px; color: #687485; text-align: center; font-size: 12px; font-weight: 700; }
+.pattern-cell { aspect-ratio: 1; display: grid; place-items: center; color: #fff; background: #f7f8fb; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-size: 19px; font-weight: 800; }
+.pattern-cell:hover:not(:disabled) { border-color: #b6c4df; }
+.pattern-cell.selected { color: #fff; background: #25835c; border-color: #25835c; }
+.pattern-cell.free { color: #896519; background: #fff3d3; border-color: #f0dfae; cursor: default; font-size: 10px; }
+.pattern-caption { margin: 14px 0 0; text-align: center; }
+
 .board { padding: 0 0 34px; }
 .section-heading { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
 .section-heading .eyebrow { margin-bottom: 5px; }
@@ -156,8 +180,9 @@ h2 { margin: 0; font-size: 20px; letter-spacing: -0.5px; }
 }
 
 .number-cell > span { color: #b7bfca; font-size: 9px; }
-.number-cell.called { color: #315fd0; background: #eef3ff; border-color: #dae5ff; }
-.number-cell.called > span { color: #6b8ce0; }
+.number-cell.called { color: #fff; background: #24835c; border-color: #24835c; }
+.number-cell.called > span:first-child { color: #c9f1dc; }
+.number-cell .called-check { color: #fff; font-size: 10px; font-weight: 800; }
 .number-cell.latest { color: #fff; background: var(--blue); border-color: var(--blue); }
 .number-cell.latest > span { color: #dce6ff; }
 
@@ -169,6 +194,7 @@ footer { padding: 20px; color: #a0a8b4; border-top: 1px solid var(--line); text-
 @media (max-width: 700px) {
   .game { margin-top: 38px; }
   .play-card { margin-bottom: 38px; padding: 24px 18px; }
+  .pattern-card { margin-bottom: 38px; padding: 22px 18px; }
   .number-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
   .number-cell { min-height: 34px; }
 }
