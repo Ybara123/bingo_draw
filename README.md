@@ -1,0 +1,37 @@
+# Bingo Draw
+
+A simple 75-ball bingo caller built with Next.js and SQLite. Draws are saved automatically, and each number is called at most once per game.
+
+## Requirements
+
+- Node.js 20.9 or later
+- npm
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Play
+
+- Select **Draw a number** to start a five-second rolling animation and call the next number.
+- Use **Sound on/off** to control the browser-generated sound effects.
+- The board shows called numbers and the order they were drawn.
+- Select **New game** to clear the current game.
+
+Game data is stored in `data/bingo.sqlite`, created automatically on first run. Keep this file to preserve game history across restarts.
+
+## Commands
+
+```bash
+npm run dev    # Start the development server
+npm run build  # Create a production build
+npm start      # Run the production server
+npm test       # Run bingo logic tests
+```
+
+The draw API is available at `/api/draw`: `GET` reads the game, `POST` draws a number, and `DELETE` resets it.
