@@ -1,10 +1,9 @@
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const databasePath = process.env.VERCEL
-  ? join(tmpdir(), "bingo.sqlite")
+  ? "/tmp/bingo.sqlite"
   : join(process.cwd(), "data", "bingo.sqlite");
 
 if (!process.env.VERCEL) mkdirSync(join(process.cwd(), "data"), { recursive: true });
