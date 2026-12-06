@@ -27,6 +27,8 @@ Set `DB_TYPE` to `sqlite`, `supabase`, or `mysql` in `.env.local` or your hostin
 
 For Supabase or MySQL, also set `DATABASE_URL` to the database connection string. Supabase uses its PostgreSQL connection string (use the connection pooler when appropriate); MySQL uses a standard `mysql://USER:PASSWORD@HOST:3306/DATABASE` URL. Keep credentials out of source control and URL-encode special characters in passwords.
 
+For Supabase URLs using `sslmode=require`, include `uselibpqcompat=true` as a query parameter (for example, `?sslmode=require&uselibpqcompat=true`). This keeps the connection encrypted but does not verify the server certificate. To verify the certificate too, use Supabase's downloaded root certificate with `sslmode=verify-full` and `sslrootcert` instead.
+
 The app creates the required tables on first use. Each database stores its own data: switching `DB_TYPE` does not copy existing SQLite rooms, players, tickets, or game state.
 
 ## Play

@@ -1,0 +1,88 @@
+--- PostgreSQL (Supabase)
+
+CREATE TABLE IF NOT EXISTS draws (
+  id SERIAL PRIMARY KEY,
+  room_id INTEGER,
+  number INTEGER NOT NULL CHECK (number BETWEEN 1 AND 75),
+  drawn_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (room_id, number)
+);
+
+CREATE TABLE IF NOT EXISTS player_sessions (
+  id SERIAL PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  ticket_limit INTEGER NOT NULL CHECK (ticket_limit BETWEEN 1 AND 20),
+  player_name TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  started_at TIMESTAMPTZ,
+  late_join SMALLINT NOT NULL DEFAULT 0,
+  room_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id SERIAL PRIMARY KEY,
+  session_id INTEGER NOT NULL,
+  numbers TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  won SMALLINT NOT NULL DEFAULT 0,
+  winning_number INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS winning_pattern (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  cells TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS room_sessions (
+  token TEXT PRIMARY KEY,
+  room_id INTEGER NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS room_crew (
+  room_id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS crew_sessions (
+  token TEXT PRIMARY KEY,
+  room_id INTEGER NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS room_patterns (
+  room_id INTEGER PRIMARY KEY,
+  cells TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS room_settings (
+  room_id INTEGER PRIMARY KEY,
+  background_color TEXT NOT NULL,
+  accent_color TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS game_locks (
+  room_id INTEGER PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS bingo_claims (
+  id SERIAL PRIMARY KEY,
+  ticket_id INTEGER NOT NULL UNIQUE,
+  session_id INTEGER NOT NULL,
+  room_id INTEGER,
+  claimed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

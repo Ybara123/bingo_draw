@@ -1,6 +1,11 @@
+---
+name: push-gh
+description: Safely publish the current repository changes to GitHub by validating, committing, pushing, creating a release, and updating an associated pull request.
+---
+
 # Publish updates to GitHub
 
-When asked to publish the current work:
+Use this skill when asked to publish the current work.
 
 1. Inspect the branch, upstream, worktree, and full diff. Identify which changes belong to this task; preserve unrelated or pre-existing changes and never stage secrets or local-only files.
 2. Run the relevant tests and build. If they fail, stop and report the failure rather than publishing an unverified change.
