@@ -1,11 +1,11 @@
 # Lazy Bingo
 
-A simple 75-ball bingo caller built with Next.js and SQLite. Draws are saved automatically, and each number is called at most once per game.
+A simple 75-ball bingo caller built with Next.js. Draws are saved automatically, and each number is called at most once per game. SQLite is the default database; Supabase PostgreSQL and MySQL are also supported.
 
 ## Sample online app
 
-Link: https://bingorollingdraw.vercel.app/
-
+Link: https://lazybingo-beta.vercel.app/
+      https://bingo-draw.onrender.com/
 
 ## Requirements
 
@@ -21,6 +21,14 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Database configuration
+
+Set `DB_TYPE` to `sqlite`, `supabase`, or `mysql` in `.env.local` or your hosting provider's environment settings. SQLite is the default and stores data in `data/bingo.sqlite`; set `SQLITE_PATH` to use another file.
+
+For Supabase or MySQL, also set `DATABASE_URL` to the database connection string. Supabase uses its PostgreSQL connection string (use the connection pooler when appropriate); MySQL uses a standard `mysql://USER:PASSWORD@HOST:3306/DATABASE` URL. Keep credentials out of source control and URL-encode special characters in passwords.
+
+The app creates the required tables on first use. Each database stores its own data: switching `DB_TYPE` does not copy existing SQLite rooms, players, tickets, or game state.
+
 ## Play
 
 - Select **Draw a number** to start a five-second rolling animation and call the next number.
@@ -34,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - The board shows called numbers and the order they were drawn.
 - Select **New game** to clear the current game.
 
-Locally, game data is stored in `data/bingo.sqlite`, created automatically on first run. On Vercel, the test deployment stores it in `/tmp` because the app filesystem is read-only. Vercel may discard temporary data or run multiple isolated instances, so games there are not durable or shared. Use a hosted database such as Turso for persistent games.
+With SQLite, local game data is stored in `data/bingo.sqlite`, created automatically on first run. The test Vercel deployment uses `/tmp` by default, and Render's local filesystem is ephemeral unless a persistent disk is mounted. For durable, shared game data on these hosts, configure Supabase or MySQL instead.
 
 ## Super-admin dashboard
 

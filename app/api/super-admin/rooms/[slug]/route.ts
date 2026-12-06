@@ -18,25 +18,27 @@ export async function DELETE(
     return NextResponse.json({ error: "Type the room slug to confirm deletion." }, { status: 400 });
   }
 
-  const room = db.prepare("SELECT id FROM rooms WHERE slug = ?").get(slug) as { id: number } | undefined;
+  const room = await db.prepare("SELECT id FROM rooms WHERE slug = ?").get(slug) as { id: number } | undefined;
   if (!room) return NextResponse.json({ error: "Room not found." }, { status: 404 });
 
-  db.transaction(() => {
-    db.prepare(`
+  await db.transaction(async (tx) => {
+    await tx.lockGame(room.id);
+    await tx.prepare(`
       DELETE FROM bingo_claims
       WHERE room_id = ?
          OR session_id IN (SELECT id FROM player_sessions WHERE room_id = ?)
     `).run(room.id, room.id);
-    db.prepare("DELETE FROM tickets WHERE session_id IN (SELECT id FROM player_sessions WHERE room_id = ?)").run(room.id);
-    db.prepare("DELETE FROM player_sessions WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM draws WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM room_sessions WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM crew_sessions WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM room_crew WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM room_patterns WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM room_settings WHERE room_id = ?").run(room.id);
-    db.prepare("DELETE FROM rooms WHERE id = ?").run(room.id);
-  })();
+    await tx.prepare("DELETE FROM tickets WHERE session_id IN (SELECT id FROM player_sessions WHERE room_id = ?)").run(room.id);
+    await tx.prepare("DELETE FROM player_sessions WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM draws WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM room_sessions WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM crew_sessions WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM game_locks WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM room_crew WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM room_patterns WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM room_settings WHERE room_id = ?").run(room.id);
+    await tx.prepare("DELETE FROM rooms WHERE id = ?").run(room.id);
+  });
 
   return NextResponse.json({ ok: true });
 }

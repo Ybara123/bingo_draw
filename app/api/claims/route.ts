@@ -13,16 +13,16 @@ type ClaimRow = {
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("room");
-  const access = slug ? getRoomReader(request, slug) : null;
+  const access = slug ? await getRoomReader(request, slug) : null;
   if (slug && !access) return NextResponse.json({ error: "Room access required." }, { status: 401 });
 
-  const claims = db.prepare(`
+  const claims = await db.prepare(`
     SELECT c.id, c.ticket_id, s.player_name,
       (SELECT COUNT(*) FROM tickets prior
        WHERE prior.session_id = c.session_id AND prior.id <= c.ticket_id) AS ticket_number
     FROM bingo_claims c
     JOIN player_sessions s ON s.id = c.session_id
-    WHERE c.room_id IS ?
+    WHERE ${db.nullSafeEquals("c.room_id")}
     ORDER BY c.id ASC
   `).all(access?.room.id ?? null) as ClaimRow[];
 

@@ -9,7 +9,7 @@ export async function PUT(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const room = getAuthorizedRoom(request, slug);
+  const room = await getAuthorizedRoom(request, slug);
   if (!room) return NextResponse.json({ error: "Room admin access required." }, { status: 401 });
 
   const body = await request.json().catch(() => null) as {
@@ -26,17 +26,16 @@ export async function PUT(
   }
 
   const { hash, salt } = hashPassword(password);
-  db.transaction(() => {
-    db.prepare(`
+  await db.transaction(async (tx) => {
+    await tx.prepare(`
       INSERT INTO room_crew (room_id, username, password_hash, password_salt)
       VALUES (?, ?, ?, ?)
-      ON CONFLICT(room_id) DO UPDATE SET
-        username = excluded.username,
-        password_hash = excluded.password_hash,
-        password_salt = excluded.password_salt
+      ${db.type === "mysql"
+        ? "ON DUPLICATE KEY UPDATE username = VALUES(username), password_hash = VALUES(password_hash), password_salt = VALUES(password_salt)"
+        : "ON CONFLICT(room_id) DO UPDATE SET username = excluded.username, password_hash = excluded.password_hash, password_salt = excluded.password_salt"}
     `).run(room.id, username, hash, salt);
-    db.prepare("DELETE FROM crew_sessions WHERE room_id = ?").run(room.id);
-  })();
+    await tx.prepare("DELETE FROM crew_sessions WHERE room_id = ?").run(room.id);
+  });
 
   return NextResponse.json({ username });
 }

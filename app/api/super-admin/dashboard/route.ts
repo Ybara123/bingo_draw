@@ -31,13 +31,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Super-admin access required." }, { status: 401 });
   }
 
-  const rooms = db.prepare(
+  const rooms = await db.prepare(
     "SELECT id, name, slug, created_at FROM rooms ORDER BY id DESC",
   ).all() as RoomRow[];
-  const players = db.prepare(
+  const players = await db.prepare(
     "SELECT id, room_id, player_name FROM player_sessions WHERE room_id IS NOT NULL ORDER BY id DESC",
   ).all() as PlayerRow[];
-  const tickets = db.prepare(
+  const tickets = await db.prepare(
     "SELECT id, session_id, numbers, won, winning_number FROM tickets ORDER BY id ASC",
   ).all() as TicketRow[];
 

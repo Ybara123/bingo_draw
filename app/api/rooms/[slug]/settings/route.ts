@@ -12,14 +12,14 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const access = getRoomReader(request, slug);
+  const access = await getRoomReader(request, slug);
   if (!access) return NextResponse.json({ error: "Room access required." }, { status: 401 });
 
-  const settings = db.prepare(
+  const settings = await db.prepare(
     "SELECT background_color, accent_color FROM room_settings WHERE room_id = ?",
   ).get(access.room.id) as { background_color: string; accent_color: string } | undefined;
   const crew = access.isAdmin
-    ? db.prepare("SELECT username FROM room_crew WHERE room_id = ?").get(access.room.id) as { username: string } | undefined
+    ? await db.prepare("SELECT username FROM room_crew WHERE room_id = ?").get(access.room.id) as { username: string } | undefined
     : undefined;
 
   return NextResponse.json({
@@ -35,7 +35,7 @@ export async function PUT(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const room = getAuthorizedRoom(request, slug);
+  const room = await getAuthorizedRoom(request, slug);
   if (!room) return NextResponse.json({ error: "Room access required." }, { status: 401 });
 
   const body = await request.json().catch(() => null) as {
@@ -51,7 +51,11 @@ export async function PUT(
     return NextResponse.json({ error: "Choose valid background and theme colors." }, { status: 400 });
   }
 
-  db.prepare(`
+  await db.prepare(db.type === "mysql" ? `
+    INSERT INTO room_settings (room_id, background_color, accent_color)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE background_color = VALUES(background_color), accent_color = VALUES(accent_color)
+  ` : `
     INSERT INTO room_settings (room_id, background_color, accent_color)
     VALUES (?, ?, ?)
     ON CONFLICT(room_id) DO UPDATE SET

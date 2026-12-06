@@ -26,37 +26,37 @@ type ClaimRow = {
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("room");
-  const access = slug ? getRoomReader(request, slug) : null;
+  const access = slug ? await getRoomReader(request, slug) : null;
   if (slug && !access) return NextResponse.json({ error: "Room access required." }, { status: 401 });
   const roomId = access?.room.id ?? null;
-  const players = db.prepare(`
+  const players = await db.prepare(`
     SELECT s.id, s.token, s.player_name, COUNT(t.id) AS ticket_count
     FROM player_sessions s
     LEFT JOIN tickets t ON t.session_id = s.id
-    WHERE s.room_id IS ?
+    WHERE ${db.nullSafeEquals("s.room_id")}
     GROUP BY s.id
     ORDER BY s.id DESC
   `).all(roomId) as PlayerRow[];
-  const tickets = db.prepare(`
+  const tickets = await db.prepare(`
     SELECT id, session_id, numbers, won, winning_number
     FROM tickets
     ORDER BY id ASC
   `).all() as TicketRow[];
-  const rawClaims = db.prepare(`
+  const rawClaims = await db.prepare(`
     SELECT c.ticket_id
     FROM bingo_claims c
-    WHERE c.room_id IS ?
+    WHERE ${db.nullSafeEquals("c.room_id")}
     ORDER BY c.id ASC
   `).all(roomId) as ClaimRow[];
   const claimRankByTicket = new Map(rawClaims.map(({ ticket_id }, index) => [ticket_id, index + 1]));
   const calledDraws = (
-    db.prepare(roomId === null
+    await db.prepare(roomId === null
       ? "SELECT number FROM draws WHERE room_id IS NULL ORDER BY id ASC"
       : "SELECT number FROM draws WHERE room_id = ? ORDER BY id ASC").all(...(roomId === null ? [] : [roomId])) as { number: number }[]
   ).map(({ number }) => number);
   const patternRow = access
-    ? db.prepare("SELECT cells FROM room_patterns WHERE room_id = ?").get(access.room.id) as { cells: string } | undefined
-    : db.prepare("SELECT cells FROM winning_pattern WHERE id = 1").get() as { cells: string } | undefined;
+    ? await db.prepare("SELECT cells FROM room_patterns WHERE room_id = ?").get(access.room.id) as { cells: string } | undefined
+    : await db.prepare("SELECT cells FROM winning_pattern WHERE id = 1").get() as { cells: string } | undefined;
   const pattern = patternRow
     ? JSON.parse(patternRow.cells) as boolean[]
     : Array.from({ length: 25 }, () => false);
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("room");
-  const access = slug ? getRoomReader(request, slug) : null;
+  const access = slug ? await getRoomReader(request, slug) : null;
   if (slug && !access) return NextResponse.json({ error: "Room access required." }, { status: 401 });
   const body = await request.json().catch(() => null) as { ticketLimit?: unknown } | null;
   const ticketLimit = body?.ticketLimit;
@@ -95,20 +95,24 @@ export async function POST(request: NextRequest) {
 
   const token = randomUUID();
   const roomId = access?.room.id ?? null;
-  const hasStarted = (
-    db.prepare(roomId === null
-      ? "SELECT COUNT(*) AS count FROM draws WHERE room_id IS NULL"
-      : "SELECT COUNT(*) AS count FROM draws WHERE room_id = ?").get(...(roomId === null ? [] : [roomId])) as { count: number }
-  ).count > 0;
-  db.prepare(roomId === null
-    ? "INSERT INTO player_sessions (token, ticket_limit, started_at, room_id, late_join) VALUES (?, ?, ?, NULL, ?)"
-    : "INSERT INTO player_sessions (token, ticket_limit, started_at, room_id, late_join) VALUES (?, ?, ?, ?, ?)").run(
+  const hasStarted = await db.transaction(async (tx) => {
+    await tx.lockGame(roomId);
+    const started = (
+      await tx.prepare(roomId === null
+        ? "SELECT COUNT(*) AS count FROM draws WHERE room_id IS NULL"
+        : "SELECT COUNT(*) AS count FROM draws WHERE room_id = ?").get(...(roomId === null ? [] : [roomId])) as { count: number }
+    ).count > 0;
+    await tx.prepare(roomId === null
+      ? "INSERT INTO player_sessions (token, ticket_limit, started_at, room_id, late_join) VALUES (?, ?, ?, NULL, ?)"
+      : "INSERT INTO player_sessions (token, ticket_limit, started_at, room_id, late_join) VALUES (?, ?, ?, ?, ?)").run(
       token,
-      ticketLimit,
-      hasStarted ? new Date().toISOString() : null,
+      ticketLimit as number,
+      started ? new Date().toISOString() : null,
       ...(roomId === null ? [] : [roomId]),
-      hasStarted ? 1 : 0,
+      started ? 1 : 0,
     );
+    return started;
+  });
 
   return NextResponse.json({ token, ticketLimit, lateJoin: hasStarted });
 }

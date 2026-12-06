@@ -23,20 +23,20 @@ export function verifyPassword(password: string, hash: string, salt: string) {
   return stored.length === candidate.length && timingSafeEqual(stored, candidate);
 }
 
-export function getRoomBySlug(slug: string) {
-  return db.prepare("SELECT id, name, slug, username FROM rooms WHERE slug = ?").get(slug) as
+export async function getRoomBySlug(slug: string) {
+  return await db.prepare("SELECT id, name, slug, username FROM rooms WHERE slug = ?").get(slug) as
     | RoomRow
     | undefined;
 }
 
-export function getAuthorizedRoom(request: NextRequest, slug: string) {
-  const room = getRoomBySlug(slug);
+export async function getAuthorizedRoom(request: NextRequest, slug: string) {
+  const room = await getRoomBySlug(slug);
   if (!room) return null;
 
   const token = request.cookies.get(ROOM_COOKIE)?.value;
   if (!token) return null;
 
-  const session = db.prepare(
+  const session = await db.prepare(
     "SELECT room_id, expires_at FROM room_sessions WHERE token = ?",
   ).get(token) as { room_id: number; expires_at: string } | undefined;
   if (!session || session.room_id !== room.id || new Date(session.expires_at).getTime() <= Date.now()) {
@@ -45,14 +45,14 @@ export function getAuthorizedRoom(request: NextRequest, slug: string) {
   return room;
 }
 
-export function getAuthorizedCrewRoom(request: NextRequest, slug: string) {
-  const room = getRoomBySlug(slug);
+export async function getAuthorizedCrewRoom(request: NextRequest, slug: string) {
+  const room = await getRoomBySlug(slug);
   if (!room) return null;
 
   const token = request.cookies.get(CREW_COOKIE)?.value;
   if (!token) return null;
 
-  const session = db.prepare(
+  const session = await db.prepare(
     "SELECT room_id, expires_at FROM crew_sessions WHERE token = ?",
   ).get(token) as { room_id: number; expires_at: string } | undefined;
   if (!session || session.room_id !== room.id || new Date(session.expires_at).getTime() <= Date.now()) {
@@ -61,9 +61,9 @@ export function getAuthorizedCrewRoom(request: NextRequest, slug: string) {
   return room;
 }
 
-export function getRoomReader(request: NextRequest, slug: string) {
-  const adminRoom = getAuthorizedRoom(request, slug);
+export async function getRoomReader(request: NextRequest, slug: string) {
+  const adminRoom = await getAuthorizedRoom(request, slug);
   if (adminRoom) return { room: adminRoom, isAdmin: true };
-  const crewRoom = getAuthorizedCrewRoom(request, slug);
+  const crewRoom = await getAuthorizedCrewRoom(request, slug);
   return crewRoom ? { room: crewRoom, isAdmin: false } : null;
 }

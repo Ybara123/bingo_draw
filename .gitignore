@@ -3,6 +3,7 @@ docs/
 node_modules/
 data/
 .env*
+!.env.example
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store

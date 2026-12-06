@@ -18,7 +18,7 @@ export async function POST(
     return NextResponse.json({ error: "Choose a valid ticket." }, { status: 400 });
   }
 
-  const ticket = db.prepare(`
+  const ticket = await db.prepare(`
     SELECT t.id, t.won, s.id AS session_id, s.room_id
     FROM tickets t
     JOIN player_sessions s ON s.id = t.session_id
@@ -29,15 +29,15 @@ export async function POST(
   if (!ticket) return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
   if (!ticket.won) return NextResponse.json({ error: "This ticket has not won yet." }, { status: 409 });
 
-  const claimId = db.transaction(() => {
-    db.prepare(`
-      INSERT OR IGNORE INTO bingo_claims (ticket_id, session_id, room_id)
+  const claimId = await db.transaction(async (tx) => {
+    await tx.prepare(tx.ignoreConflict(`
+      INSERT INTO bingo_claims (ticket_id, session_id, room_id)
       VALUES (?, ?, ?)
-    `).run(ticket.id, ticket.session_id, ticket.room_id);
-    return (db.prepare("SELECT id FROM bingo_claims WHERE ticket_id = ?").get(ticket.id) as ClaimRow).id;
-  })();
+    `)).run(ticket.id, ticket.session_id, ticket.room_id);
+    return (await tx.prepare("SELECT id FROM bingo_claims WHERE ticket_id = ?").get(ticket.id) as ClaimRow).id;
+  });
   const rank = (
-    db.prepare("SELECT COUNT(*) AS rank FROM bingo_claims WHERE room_id IS ? AND id <= ?")
+    await db.prepare(`SELECT COUNT(*) AS rank FROM bingo_claims WHERE ${db.nullSafeEquals("room_id")} AND id <= ?`)
       .get(ticket.room_id, claimId) as { rank: number }
   ).rank;
 

@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test lib/bingo.test.ts lib/pattern.test.ts lib/tickets.test.ts"
+    "test": "node --experimental-strip-types --test lib/bingo.test.ts lib/pattern.test.ts lib/tickets.test.ts lib/db-dialect.test.ts lib/db.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",
+    "mysql2": "^3.26.1",
     "next": "^15.4.0",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
@@ -21,6 +23,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.15.30",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.7",

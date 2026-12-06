@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const room = getAuthorizedRoom(request, slug);
+  const room = await getAuthorizedRoom(request, slug);
   if (!room) return NextResponse.json({ error: "Room access required." }, { status: 401 });
   return NextResponse.json(room);
 }
