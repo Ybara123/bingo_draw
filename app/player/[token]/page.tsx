@@ -154,7 +154,7 @@ export default function PlayerPage() {
     loadSession().catch((cause) => setError(cause instanceof Error ? cause.message : "Something went wrong."));
     const poll = window.setInterval(() => {
       loadSession().catch((cause) => setError(cause instanceof Error ? cause.message : "Something went wrong."));
-    }, 2000);
+    }, 5000);
     return () => window.clearInterval(poll);
   }, [token]);
 
