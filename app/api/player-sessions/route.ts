@@ -9,7 +9,7 @@ type PlayerRow = {
   id: number;
   player_name: string | null;
   ticket_count: number;
-  token: string;
+  token: string | null;
 };
 
 type TicketRow = {
@@ -29,8 +29,9 @@ export async function GET(request: NextRequest) {
   const access = slug ? await getRoomReader(request, slug) : null;
   if (slug && !access) return NextResponse.json({ error: "Room access required." }, { status: 401 });
   const roomId = access?.room.id ?? null;
+  const canManagePlayers = access?.isAdmin === true;
   const players = await db.prepare(`
-    SELECT s.id, s.token, s.player_name, COUNT(t.id) AS ticket_count
+    SELECT s.id, ${canManagePlayers ? "s.token" : "NULL AS token"}, s.player_name, COUNT(t.id) AS ticket_count
     FROM player_sessions s
     LEFT JOIN tickets t ON t.session_id = s.id
     WHERE ${db.nullSafeEquals("s.room_id")}
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
       id: player.id,
       playerName: player.player_name,
       ticketCount: player.ticket_count,
-      ...(access ? { playerToken: player.token } : {}),
+      ...(canManagePlayers && player.token ? { playerToken: player.token } : {}),
       tickets: tickets
         .filter((ticket) => ticket.session_id === player.id)
         .map(({ id, numbers, won, winning_number }) => ({
