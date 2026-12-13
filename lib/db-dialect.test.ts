@@ -22,5 +22,18 @@ test("generates conflict-ignore syntax for each backend", () => {
   assert.equal(ignoreConflict("sqlite", insert), "INSERT OR IGNORE INTO bingo_claims (ticket_id) VALUES (?)");
   assert.equal(ignoreConflict("supabase", insert), `${insert} ON CONFLICT DO NOTHING`);
   assert.equal(ignoreConflict("mysql", insert), "INSERT IGNORE INTO bingo_claims (ticket_id) VALUES (?)");
+  const multilineInsert = "\n      INSERT INTO bingo_claims (ticket_id) VALUES (?)\n    ";
+  assert.equal(
+    ignoreConflict("sqlite", multilineInsert),
+    "\n      INSERT OR IGNORE INTO bingo_claims (ticket_id) VALUES (?)\n    ",
+  );
+  assert.equal(
+    ignoreConflict("supabase", multilineInsert),
+    `${multilineInsert} ON CONFLICT DO NOTHING`,
+  );
+  assert.equal(
+    ignoreConflict("mysql", multilineInsert),
+    "\n      INSERT IGNORE INTO bingo_claims (ticket_id) VALUES (?)\n    ",
+  );
   assert.throws(() => ignoreConflict("mysql", "DELETE FROM bingo_claims"), /requires an INSERT/);
 });

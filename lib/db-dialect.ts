@@ -44,8 +44,8 @@ export function nullSafeEquals(type: DatabaseType, column: string) {
 }
 
 export function ignoreConflict(type: DatabaseType, sql: string) {
-  if (!/^INSERT INTO\b/i.test(sql)) throw new Error("Conflict ignoring requires an INSERT statement.");
-  if (type === "sqlite") return sql.replace(/^INSERT INTO/i, "INSERT OR IGNORE INTO");
-  if (type === "mysql") return sql.replace(/^INSERT INTO/i, "INSERT IGNORE INTO");
+  if (!/^\s*INSERT INTO\b/i.test(sql)) throw new Error("Conflict ignoring requires an INSERT statement.");
+  if (type === "sqlite") return sql.replace(/^(\s*)INSERT INTO/i, "$1INSERT OR IGNORE INTO");
+  if (type === "mysql") return sql.replace(/^(\s*)INSERT INTO/i, "$1INSERT IGNORE INTO");
   return `${sql} ON CONFLICT DO NOTHING`;
 }
